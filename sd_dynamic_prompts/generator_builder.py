@@ -9,11 +9,14 @@ from dynamicprompts.generators import (
     FeelingLuckyGenerator,
     JinjaGenerator,
     PromptGenerator,
-    RandomPromptGenerator,
 )
 from dynamicprompts.parser.parse import default_parser_config
 
 from sd_dynamic_prompts.frozenprompt_generator import FrozenPromptGenerator
+from sd_dynamic_prompts.prompt_variables import (
+    PerPromptRandomGenerator,
+    enable_prompt_variables,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -195,16 +198,18 @@ class GeneratorBuilder:
         self,
     ) -> PromptGenerator:
         if self._is_combinatorial:
-            prompt_generator = CombinatorialPromptGenerator(
-                self._wildcard_manager,
-                parser_config=self._parser_config,
-                ignore_whitespace=self._ignore_whitespace,
+            prompt_generator = enable_prompt_variables(
+                CombinatorialPromptGenerator(
+                    self._wildcard_manager,
+                    parser_config=self._parser_config,
+                    ignore_whitespace=self._ignore_whitespace,
+                ),
             )
             return BatchedCombinatorialPromptGenerator(
                 prompt_generator,
                 batches=self._combinatorial_batches,
             )
-        return RandomPromptGenerator(
+        return PerPromptRandomGenerator(
             self._wildcard_manager,
             seed=self._seed,
             parser_config=self._parser_config,
