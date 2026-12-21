@@ -56,3 +56,33 @@ def test_script(
             assert processing.all_hr_negative_prompts == processing.all_negative_prompts
     else:
         assert len(processing.all_prompts) == 3  # can't assert on the contents
+
+
+def test_unsupported_per_prompt_variable_is_reported(monkeypatch_webui, processing):
+    from scripts.dynamic_prompting import Script
+
+    processing.set_prompt_for_test("${x=!!{a|b}}${x}")
+    processing.set_negative_prompt_for_test("ugly")
+    Script().process(
+        p=processing,
+        is_enabled=True,
+        is_combinatorial=True,
+        combinatorial_batches=1,
+        is_magic_prompt=False,
+        is_feeling_lucky=False,
+        is_attention_grabber=False,
+        min_attention=0,
+        max_attention=1,
+        magic_prompt_length=0,
+        magic_temp_value=1,
+        use_fixed_seed=False,
+        unlink_seed_from_prompt=False,
+        disable_negative_prompt=False,
+        enable_jinja_templates=False,
+        no_image_generation=False,
+        max_generations=0,
+        magic_model="magic",
+        magic_blocklist_regex=None,
+    )
+    assert len(processing.all_prompts) == 1
+    assert "require random generation" in processing.all_prompts[0]

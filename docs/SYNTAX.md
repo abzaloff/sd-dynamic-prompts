@@ -25,6 +25,7 @@ This guide will walk you through the template language used to generate dynamic 
          * [JSON files](#json-files)
    * [Variables](#variables)
       * [Immediate Evaluation](#immediate-evaluation)
+      * [Per-prompt Evaluation](#per-prompt-evaluation)
       * [Non-immediate Evaluation](#non-immediate-evaluation)
    * [Parameterized Templates](#parameterized-templates)
       * [Basic Syntax](#basic-syntax-3)
@@ -392,12 +393,39 @@ You can then use the variable in your prompt:
 In ${season}, I wear ${season} shirts and ${season} trousers
 ```
 
-This will generate:
+The value is evaluated once for the batch. For example, if `summer` is chosen,
+every prompt in that batch uses `summer` for all three references.
+
+### Per-prompt Evaluation
+
+In the extension's random generation mode, use two exclamation marks to evaluate
+a variable once per generated prompt:
+
+```
+${season=!!__season__}
+In ${season}, I wear ${season} shirts and ${season} trousers
+```
+
+You can also use a variant: `${season=!!{summer|autumn|winter|spring}}`.
+The value is sampled on its first use and reused for every reference in that
+prompt. The next prompt samples again. For example:
 
 * In summer, I wear summer shirts and summer trousers
-* In autumn, I wear autumn shirts and autumn trousers
 * In winter, I wear winter shirts and winter trousers
-* In spring, I wear spring shirts and spring trousers
+
+Resampling can choose the same value again. Prompt seeds still control the
+selection; identical seeds may produce identical values. Variables using `!`
+remain fixed across the batch, and variables without a marker still evaluate on
+every use. Positive and negative prompts evaluate their variables independently.
+
+This extension-specific mode is not supported in Jinja templates or combinatorial
+generation, including random or cyclical wildcards and variants nested in it.
+Freezing prompts (for example, when using variation seeds) still repeats the same
+complete prompt.
+
+Neither `!` nor `!!` is recognised in [wildcard parameters](#parameterized-templates).
+For example, `__season_clothes(season=!!{winter|summer})__` keeps the exclamation
+marks as text.
 
 
 ### Non-immediate Evaluation
